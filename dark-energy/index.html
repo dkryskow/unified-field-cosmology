@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark energy explorer</title>
+<meta name="claude:search" content="An interactive dark energy demo from the book Cosmology and the Unified Field Theory of Mendel Sachs. Drag a slider for the strength of the slot field and watch the expansion history, age of the universe and acceleration onset change, with a chart comparing w = -1 to the DESI 2025 fit. Dark starfield styling; a cosmology calculator.">
+<style>
+:root{--bg:#0b1026;--panel:#121a3a;--ink:#e3e8f7;--dim:#9fb4e0;--link:#8fd3ff;--gold:#f5c66b;--line:#ffffff21;--red:#ff8f8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.big{font-size:1.5rem;font-weight:700;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.stat{background:#0b1026;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{color:var(--dim);font-size:.85rem}.stat .v{font-size:1.15rem;font-weight:600}.stat .n{color:var(--dim);font-size:.8rem}
+canvas{width:100%;display:block;border-radius:8px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.note{color:var(--dim);font-size:.88rem}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.88rem;color:var(--dim);margin-top:6px}
+.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+button{background:#0b1026;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+button:hover{border-color:var(--gold);color:var(--gold)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin-top:10px}
+a{color:var(--link)}
+</style>
+</head>
+<body>
+<main>
+<h1>Dark energy explorer</h1>
+<p class="sub">In this book, dark energy is the uniform part of geometric light, which the book calls the slot. It is an exact cosmological constant. Its strength today, a field of about 3.6 × 10⁻⁸ tesla, is a starting condition the theory doesn't fix. Drag the slider to try other values and see how the universe would have grown.</p>
+
+<div class="panel">
+  <label for="s">Strength of the slot today</label>
+  <input id="s" type="range" min="0" max="5" step="0.01" value="3.65">
+  <div class="row"><span class="big" id="sout"></span><button id="reset">Back to our universe</button></div>
+  <p class="note" id="snote" aria-live="polite"></p>
+</div>
+
+<div class="panel">
+  <h2>How the universe grows</h2>
+  <canvas id="grow" height="320" aria-label="Size of the universe against time"></canvas>
+  <div class="legend"><span><span class="sw" style="background:#f5c66b"></span>with this slot</span><span><span class="sw" style="background:#9fb4e0"></span>with no dark energy</span><span><span class="sw" style="background:#ffffff66"></span>today</span></div>
+  <p class="note">The vertical axis is the size of the universe compared with today, so each curve reaches 1 at its own present day. Without dark energy the universe would be younger, and the dotted line marks today for the slot you chose. A curve that bends upward is accelerating.</p>
+</div>
+
+<div class="panel"><div class="grid" id="stats"></div></div>
+
+<div class="panel">
+  <h2>Does dark energy change over time?</h2>
+  <canvas id="wz" height="260" aria-label="Equation of state w against redshift"></canvas>
+  <div class="legend"><span><span class="sw" style="background:#f5c66b"></span>this book: w = −1 always</span><span><span class="sw" style="background:#9fb4e0;opacity:.7"></span>slot waves inside the horizon: w = −⅓</span><span id="desileg"><span class="sw" style="background:#ff8f8f"></span>DESI 2025 preferred fit</span></div>
+  <label class="chk"><input type="checkbox" id="desi" checked> Show the DESI fit</label>
+  <p class="note">The number w compares a substance's pressure with its energy density. Exactly −1 means a cosmological constant that never changes. In 2025 the DESI survey, combined with the cosmic microwave background, preferred an evolving dark energy (w₀ = −0.42, w<sub>a</sub> = −1.75, at about 3σ). The book says plainly that its slot cannot produce that shape. If the DESI result holds up, it will count against the theory, or will need something the field equations don't supply.</p>
+</div>
+
+<p class="note">Formulas from Volume II, Chapter 25 of <em>Cosmology and the Unified Field Theory of Mendel Sachs</em>. The slot's energy density is ς²/2μ₀, so Λ = (8πG/c⁴)·ς²/2μ₀. The model holds H₀ = 67.4 km/s/Mpc and the matter density (Ω<sub>m</sub> = 0.315) fixed, and lets any leftover go into spatial curvature. Radiation is included. This is an illustration and not a fit to data.</p>
+</main>
+<script>
+const G=6.674e-11,c=2.998e8,mu0=1.25664e-6,Mpc=3.0857e22,Gyr=3.156e16;
+const H0=67.4e3/Mpc,rhoCrit=3*H0*H0/(8*Math.PI*G),Om=0.315,Or=9.1e-5;
+const $=id=>document.getElementById(id);
+function sup(n){const s="⁰¹²³⁴⁵⁶⁷⁸⁹";return (n<0?"⁻":"")+String(Math.abs(n)).split("").map(d=>s[d]).join("")}
+function sci(x,d=2){const e=Math.floor(Math.log10(Math.abs(x)));let m=x/10**e;return m.toFixed(d-1)+" × 10"+sup(e)}
+function setupCanvas(cv){const r=window.devicePixelRatio||1;const w=cv.clientWidth,h=+cv.getAttribute("height");cv.width=w*r;cv.height=h*r;cv.style.height=h+"px";const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);return [x,w,h]}
+function params(s){const rho=s*s/(2*mu0)/(c*c);const OL=rho/rhoCrit;return {OL,Ok:1-Om-Or-OL}}
+function E2(a,p){return Or/a**4+Om/a**3+p.Ok/a**2+p.OL}
+// integrate t(a): dt = da/(a H0 sqrt(E2))
+function history(p){
+ // past: from a=1e-6 to 1 in log steps
+ const pts=[];let t=0,a=1e-6,n=2000;const la0=Math.log(a),la1=0;
+ for(let i=0;i<=n;i++){const la=la0+(la1-la0)*i/n;const A=Math.exp(la);if(i>0){const am=Math.exp(la-(la1-la0)/n/2);const e=E2(am,p);if(e<=0)return null;t+=((la1-la0)/n)/(H0*Math.sqrt(e))}pts.push([t,A])}
+ const age=t;
+ // future: step in time
+ let A=1,T=age;const dt=0.02*Gyr;let recollapse=false,sign=1;
+ while(T<age+25*Gyr){let e=E2(A,p);if(e<=1e-12){sign=-1;e=Math.abs(e)}const dA=sign*A*H0*Math.sqrt(Math.max(e,0))*dt;A+=dA;T+=dt;if(A<=0.01)break;pts.push([T,A])}
+ return {pts,age}}
+function aAcc(p){if(p.OL<=0)return null;// solve q=0: Or/a^4 + Om/(2a^3) = OL  (curvature does not enter q)
+ let lo=1e-4,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;const f=2*Or/m**4+Om/m**3-2*p.OL;if(f>0)lo=m;else hi=m}return (lo+hi)/2}
+function draw(){
+ const sv=+$("s").value,s=sv*1e-8,p=params(s),p0=params(0);
+ $("sout").textContent=(sv===0?"0":sv.toFixed(2)+" × 10⁻⁸")+" tesla";
+ const h=history(p),h0=history(p0);
+ const acc=aAcc(p),zacc=acc?1/acc-1:null;
+ $("snote").textContent=Math.abs(sv-3.65)<0.04?"This is the value that matches our universe: dark energy makes up about 69% of everything today.":sv===0?"No dark energy: the expansion only ever slows down.":sv<3.65?"Weaker than ours: acceleration starts later, and the universe is younger than 13.8 billion years would suggest.":"Stronger than ours: acceleration starts earlier and the universe is older, with leftover energy showing up as curved space.";
+ const stats=[
+  ["Share of the universe that is dark energy",(p.OL*100).toFixed(0)+"%","Ω<sub>Λ</sub> = "+p.OL.toFixed(3)+"; ours is about 0.69"],
+  ["Cosmological constant Λ",p.OL>0?sci(8*Math.PI*G/c**4*s*s/(2*mu0))+" m⁻²":"0","The book's value is 1.1 × 10⁻⁵² m⁻²"],
+  ["Age of the universe",h?(h.age/Gyr).toFixed(1)+" billion years":"—","Ours is about 13.8"],
+  ["Acceleration began",zacc&&zacc>0?(()=>{let tz=0;for(const [t,a] of h.pts){if(a>=acc){tz=t;break}}return (tz/Gyr).toFixed(1)+" billion years after the bang"})():"never, or not yet","Redshift "+(zacc&&zacc>0?zacc.toFixed(2):"—")],
+  ["As an electric field",(c*s).toFixed(1)+" V/m","The same slot written as c·ς"],
+  ["Spatial curvature left over",p.Ok.toFixed(3),"Zero means flat; observations say it's very close to zero"]];
+ $("stats").innerHTML=stats.map(([k,v,n])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+ drawGrow(h,h0);drawW();
+}
+function drawGrow(h,h0){
+ const [x,w,H]=setupCanvas($("grow"));x.clearRect(0,0,w,H);
+ const L=46,R=w-12,T=12,B=H-38,tmax=40,amax=3.5;
+ const X=t=>L+(t/Gyr)/tmax*(R-L),Y=a=>B-a/amax*(B-T);
+ x.strokeStyle="#ffffff33";x.beginPath();x.moveTo(L,T);x.lineTo(L,B);x.lineTo(R,B);x.stroke();
+ x.fillStyle="#9fb4e0";x.font="12px system-ui";x.textAlign="center";
+ for(let t=0;t<=tmax;t+=10)x.fillText(t,X(t*Gyr),B+16);x.fillText("billion years after the bang",(L+R)/2,B+31);
+ x.textAlign="right";for(let a=0;a<=3;a++)x.fillText(a,L-6,Y(a)+4);
+ x.save();x.translate(12,(T+B)/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("size compared with today",0,0);x.restore();
+ const line=(hh,col,wid)=>{if(!hh)return;x.strokeStyle=col;x.lineWidth=wid;x.beginPath();let st=false;for(const [t,a] of hh.pts){if(t/Gyr>tmax||a>amax)break;const px=X(t),py=Y(a);st?x.lineTo(px,py):x.moveTo(px,py);st=true}x.stroke()};
+ line(h0,"#9fb4e0",2);line(h,"#f5c66b",3);
+ if(h){x.setLineDash([4,4]);x.strokeStyle="#ffffff66";x.lineWidth=1;x.beginPath();x.moveTo(X(h.age),T);x.lineTo(X(h.age),B);x.stroke();x.setLineDash([]);x.fillStyle="#e3e8f7";x.textAlign="left";x.fillText("today",X(h.age)+5,T+12)}
+}
+function drawW(){
+ const [x,w,H]=setupCanvas($("wz"));x.clearRect(0,0,w,H);
+ const L=46,R=w-12,T=12,B=H-38,zmax=3,wmin=-1.8,wmax=0;
+ const X=z=>L+z/zmax*(R-L),Y=v=>T+(wmax-v)/(wmax-wmin)*(B-T);
+ x.strokeStyle="#ffffff33";x.beginPath();x.moveTo(L,T);x.lineTo(L,B);x.lineTo(R,B);x.stroke();
+ x.fillStyle="#9fb4e0";x.font="12px system-ui";x.textAlign="center";
+ for(let z=0;z<=3;z++)x.fillText(z,X(z),B+16);x.fillText("redshift (0 is today; higher is further in the past)",(L+R)/2,B+31);
+ x.textAlign="right";[0,-0.5,-1,-1.5].forEach(v=>x.fillText(v,L-6,Y(v)+4));
+ x.save();x.translate(12,(T+B)/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("w",0,0);x.restore();
+ x.setLineDash([2,4]);x.strokeStyle="#ffffff22";x.beginPath();x.moveTo(L,Y(-1));x.lineTo(R,Y(-1));x.stroke();x.setLineDash([]);
+ x.strokeStyle="#9fb4e0aa";x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();x.moveTo(L,Y(-1/3));x.lineTo(R,Y(-1/3));x.stroke();x.setLineDash([]);
+ if($("desi").checked){x.strokeStyle="#ff8f8f";x.lineWidth=2.5;x.beginPath();for(let i=0;i<=200;i++){const z=zmax*i/200,v=-0.42+(-1.75)*z/(1+z);const py=Math.min(Math.max(Y(v),T),B);i?x.lineTo(X(z),py):x.moveTo(X(z),py)}x.stroke()}
+ x.strokeStyle="#f5c66b";x.lineWidth=3;x.beginPath();x.moveTo(L,Y(-1));x.lineTo(R,Y(-1));x.stroke();
+ $("desileg").style.display=$("desi").checked?"":"none";
+}
+$("s").addEventListener("input",draw);$("desi").addEventListener("change",drawW);
+$("reset").addEventListener("click",()=>{$("s").value=3.65;draw()});
+window.addEventListener("resize",draw);draw();
+</script>
+</body>
+</html>

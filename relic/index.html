@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark matter relic explorer</title>
+<meta name="claude:search" content="An interactive explorer of the dark matter relics proposed in the book Cosmology and the Unified Field Theory of Mendel Sachs. Drag a mass slider to see a relic's size beside a proton or atom, its density profile, and where its mass sits against observational limits. Dark starfield styling with gold accents; a physics calculator and visualization.">
+<style>
+:root{--bg:#0b1026;--panel:#121a3a;--ink:#e3e8f7;--dim:#9fb4e0;--link:#8fd3ff;--gold:#f5c66b;--line:#ffffff21}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.massline{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.big{font-size:1.5rem;font-weight:700;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.stat{background:#0b1026;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{color:var(--dim);font-size:.85rem}
+.stat .v{font-size:1.15rem;font-weight:600}
+.stat .n{color:var(--dim);font-size:.8rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+canvas{width:100%;display:block;border-radius:8px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.zone{margin-top:10px;padding:10px 12px;border-radius:8px;border-left:4px solid var(--gold);background:#0b1026}
+.note{color:var(--dim);font-size:.88rem}
+a{color:var(--link)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{background:#0b1026;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+button:hover{border-color:var(--gold);color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+<h1>Dark matter relic explorer</h1>
+<p class="sub">In this book's cosmology, dark matter is made of relics: pockets of geometric light's slot that sealed off before the bang. Drag the slider to choose a relic's mass and see how big it is, how dense it is, and whether observations allow it.</p>
+
+<div class="panel">
+  <label for="m">Relic mass</label>
+  <input id="m" type="range" min="14.05" max="25" step="0.01" value="19" aria-describedby="mout">
+  <div class="massline"><span class="big" id="mout"></span><span class="note" id="mcomp"></span></div>
+  <div class="presets" role="group" aria-label="Example masses">
+    <button data-m="14.05">Smallest possible</button>
+    <button data-m="17">Bottom of the window</button>
+    <button data-m="19.1">Middle of the window</button>
+    <button data-m="22">Top of the window</button>
+    <button data-m="24">Excluded by microlensing</button>
+  </div>
+  <div class="zone" id="zone" aria-live="polite"></div>
+</div>
+
+<div class="panel">
+  <h2>Where this mass sits</h2>
+  <canvas id="line" height="120" aria-label="Mass axis showing the allowed and excluded ranges"></canvas>
+</div>
+
+<div class="two">
+  <div class="panel">
+    <h2>How big it is</h2>
+    <canvas id="size" height="300" aria-label="The relic drawn to scale against a familiar object"></canvas>
+    <p class="note" id="sizenote"></p>
+  </div>
+  <div class="panel">
+    <h2>Inside the relic</h2>
+    <canvas id="prof" height="300" aria-label="Density from center to surface"></canvas>
+    <p class="note">Every relic has this same shape, just scaled. The density falls from its central value to 0.397 of it at the surface. There is no membrane and no horizon. Outside, the relic looks like an ordinary mass.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="grid" id="stats"></div>
+</div>
+
+<p class="note">The formulas are from Volume II, Chapter 24 of <em>Cosmology and the Unified Field Theory of Mendel Sachs</em>. The relic's radius is R<sub>d</sub> = R<sub>s</sub>/0.792, where R<sub>s</sub> = 2GM/c². Its central density follows from R<sub>d</sub> = 1.154 c/H<sub>core</sub>, and the light ring sits at 0.992 R<sub>s</sub>. The seal depth is 𝒩 = ½ ln(0.914 M<sub>ref</sub>/M), with M<sub>ref</sub> = 0.226 M<sub>☉</sub>. The black-hole lifetime uses Hawking's formula, t = 5120πG²M³/(ħc⁴), for comparison only.</p>
+</main>
+<script>
+const G=6.674e-11,c=2.998e8,hbar=1.0546e-34,Msun=1.989e30,yr=3.156e7,age=13.8e9;
+const prof=[1,.9912,.9651,.9230,.8668,.7991,.7230,.6415,.5580,.4756,.3971];
+const comps=[[1.7e-15,"a proton"],[1.06e-10,"a hydrogen atom"],[1e-9,"a DNA strand's width"],[1e-6,"a bacterium"],[1e-4,"a human hair's width"],[1e-2,"a marble"],[1,"a person"]];
+const massComps=[[5.97e24,"Earth"],[7.3e22,"the Moon"],[9.4e20,"the asteroid Ceres"],[2.6e20,"the asteroid Vesta"],[6e15,"Mount Everest"],[4.6e12,"the Great Pyramid"],[1e9,"a large ship"]];
+const $=id=>document.getElementById(id);
+function sci(x,d=2){if(x===0)return"0";const e=Math.floor(Math.log10(Math.abs(x)));const m=x/10**e;let ms=m.toFixed(d-1);if(parseFloat(ms)>=10){return sci(x*1.0000001,d)}return (ms==="1"||ms==="1.0"?"":ms+" × ")+"10"+sup(e)}
+function sup(n){const s="⁰¹²³⁴⁵⁶⁷⁸⁹";return (n<0?"⁻":"")+String(Math.abs(n)).split("").map(d=>s[d]).join("")}
+function len(m){const u=[[1e3,"km"],[1,"m"],[1e-3,"mm"],[1e-6,"µm"],[1e-9,"nm"],[1e-12,"pm"],[1e-15,"fm"]];for(const [f,n] of u){if(m>=f)return (m/f<1000?(m/f).toPrecision(3):sci(m/f))+" "+n}return (m/1e-15).toPrecision(2)+" fm"}
+function dur(s){const y=s/yr;if(y>1e9)return sci(y/1e9,2)+" billion years";if(y>1)return sci(y,2)+" years";if(s>3600)return (s/3600).toPrecision(2)+" hours";if(s>1)return s.toPrecision(2)+" s";return sci(s,2)+" s"}
+function setupCanvas(cv){const r=window.devicePixelRatio||1;const w=cv.clientWidth,h=+cv.getAttribute("height");cv.width=w*r;cv.height=h*r;cv.style.height=h+"px";const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);return [x,w,h]}
+function zoneOf(lg){
+ if(lg<17)return["Allowed in this theory, ruled out for black holes","A black hole this light would be evaporating, and its radiation would have been seen. A relic has no horizon, so it doesn't evaporate. This range is the book's clearest observational handle.","#8fd3ff"];
+ if(lg<=22)return["The asteroid window: where the dark matter sits","Observations still allow compact objects of this mass to make up all the dark matter. The book puts its relics here, which fixes how long the universe ran before the bang.","#f5c66b"];
+ if(lg<23)return["Allowed, above the window","Not yet excluded, but outside the range the book uses to carry all the dark matter.","#9fb4e0"];
+ return["Excluded by microlensing","Objects this heavy would brighten background stars as they pass in front. Surveys don't see enough of these events, so relics this heavy can't be most of the dark matter.","#ff8f8f"]}
+function draw(){
+ const lg=+$("m").value,Mg=10**lg,M=Mg/1000;
+ const Rs=2*G*M/(c*c),Rd=Rs/0.7925,Hc=1.154*c/Rd,rhoc=3*Hc*Hc/(8*Math.PI*G);
+ const N=0.5*Math.log(0.914*0.226*Msun/M),tbh=5120*Math.PI*G*G*M**3/(hbar*c**4);
+ $("mout").textContent=sci(Mg,3)+" g";
+ const mc=massComps.find(([m])=>M>=m*0.5);if(mc){const r=M/mc[0];$("mcomp").textContent=r<2?"about the mass of "+mc[1]:"about "+(r<1000?Math.round(r).toLocaleString():sci(r,2))+" times the mass of "+mc[1]}else $("mcomp").textContent="";
+ const [zt,zd,zc]=zoneOf(lg);$("zone").innerHTML="<strong>"+zt+".</strong> "+zd;$("zone").style.borderLeftColor=zc;
+ const rockD=Math.cbrt(6*M/(Math.PI*2000));
+ const stats=[
+  ["Radius of the relic",len(Rd),"Its surface, R<sub>d</sub>"],
+  ["Schwarzschild radius",len(Rs),"Where a black hole's horizon would be; the relic has none"],
+  ["Light ring",len(0.992*Rs),"Light can orbit here, just inside R<sub>s</sub>"],
+  ["Central density",sci(rhoc)+" kg/m³","Water is 10³ kg/m³; an atomic nucleus is about 2 × 10¹⁷"],
+  ["Same mass as a rocky asteroid",len(rockD)+" across","An asteroid of density 2,000 kg/m³ with this mass"],
+  ["Seal depth 𝒩",N.toFixed(1)+" e-folds","How long the run before the bang lasted when this relic sealed"],
+  ["A black hole this mass would last",dur(tbh),tbh<age*yr?"Shorter than the age of the universe: it would be gone":"Longer than the universe's 13.8 billion years"]];
+ $("stats").innerHTML=stats.map(([k,v,n])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+ drawLine(lg);drawSize(Rd,Rs);drawProf();
+}
+function drawLine(lg){
+ const [x,w,h]=setupCanvas($("line"));const L=30,R=w-20,y=56,X=v=>L+(v-14)/(25-14)*(R-L);
+ x.clearRect(0,0,w,h);
+ const zones=[[14.05,17,"#8fd3ff33"],[17,22,"#f5c66b55"],[22,23,"#9fb4e033"],[23,25,"#ff8f8f40"]];
+ zones.forEach(([a,b,col])=>{x.fillStyle=col;x.fillRect(X(a),y-14,X(b)-X(a),28)});
+ x.fillStyle="#ffffff55";x.fillRect(L,y-14,X(14.05)-L,28);
+ x.font="12px system-ui";x.fillStyle="#e3e8f7";x.textAlign="center";
+ x.fillText("window",X(19.5),y-20);x.fillText("microlensing",X(24),y-20);x.fillText("no evaporation",X(15.5),y-20);
+ for(let e=14;e<=25;e++){x.fillStyle="#9fb4e0";x.fillRect(X(e),y+14,1,6);if(e%2==0||w>600)x.fillText("10"+sup(e),X(e),y+34)}
+ x.fillText("grams",R-10,y+52);
+ x.save();x.translate(X(14.05),y);x.fillStyle="#e3e8f7";x.fillRect(-1,-20,2,40);x.restore();
+ x.fillStyle="#f5c66b";x.beginPath();const p=X(lg);x.moveTo(p,y-16);x.lineTo(p-7,y-28);x.lineTo(p+7,y-28);x.fill();x.fillRect(p-1.5,y-16,3,32);
+}
+function drawSize(Rd,Rs){
+ const [x,w,h]=setupCanvas($("size"));x.clearRect(0,0,w,h);
+ const D=2*Rd;let ref=comps[0];for(const cmp of comps){if(cmp[0]<=D*6)ref=cmp}
+ const maxD=Math.max(D,ref[0]),scale=Math.min(w*0.42,h*0.7)/maxD,cy=h*0.45;
+ const rp=Math.max(Rd*scale,1.5),rr=Math.max(ref[0]/2*scale,1.5);
+ const cx=w*0.27,rx=w*0.73;
+ const g=x.createRadialGradient(cx,cy,0,cx,cy,rp);for(let i=0;i<=10;i++){const a=prof[i];g.addColorStop(i/10,`rgba(${Math.round(160+95*a)},${Math.round(150+80*a)},255,${0.35+0.65*a})`)}
+ x.fillStyle=g;x.beginPath();x.arc(cx,cy,rp,0,7);x.fill();
+ x.setLineDash([4,4]);x.strokeStyle="#f5c66b";x.beginPath();x.arc(cx,cy,Math.max(Rs*scale,1),0,7);x.stroke();x.setLineDash([]);
+ x.strokeStyle="#9fb4e0";x.lineWidth=1.5;x.beginPath();x.arc(rx,cy,rr,0,7);x.stroke();
+ x.fillStyle="#e3e8f7";x.font="12px system-ui";x.textAlign="center";
+ x.fillText("relic",cx,cy+Math.max(rp,10)+16);x.fillText(ref[1],rx,cy+Math.max(rr,10)+16);
+ x.fillStyle="#f5c66b";x.fillText("dashed ring: where a black hole's horizon would be",w/2,h-8);
+ $("sizenote").textContent=`The relic is ${len(D)} across, drawn to scale beside ${ref[1]} (${len(ref[0])} across). All that mass fits in something ${D<1.7e-15?"smaller than a proton":D<1.06e-10?"smaller than an atom":"this small"}.`;
+}
+function drawProf(){
+ const [x,w,h]=setupCanvas($("prof"));x.clearRect(0,0,w,h);
+ const L=44,B=h-36,T=14,R=w-12,X=v=>L+v/1.6*(R-L),Y=v=>B-v*(B-T);
+ x.strokeStyle="#ffffff33";x.beginPath();x.moveTo(L,T);x.lineTo(L,B);x.lineTo(R,B);x.stroke();
+ x.fillStyle="#9fb4e0";x.font="12px system-ui";x.textAlign="center";
+ [0,.5,1,1.5].forEach(v=>x.fillText(v,X(v),B+16));x.fillText("distance from center ÷ relic radius",(L+R)/2,B+31);
+ x.textAlign="right";[0,.5,1].forEach(v=>x.fillText(v,L-6,Y(v)+4));
+ x.save();x.translate(12,(T+B)/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("density ÷ central",0,0);x.restore();
+ x.fillStyle="#f5c66b33";x.beginPath();x.moveTo(X(0),Y(0));prof.forEach((p,i)=>x.lineTo(X(i/10),Y(p)));x.lineTo(X(1),Y(0));x.fill();
+ x.strokeStyle="#f5c66b";x.lineWidth=2.5;x.beginPath();prof.forEach((p,i)=>i?x.lineTo(X(i/10),Y(p)):x.moveTo(X(0),Y(p)));x.stroke();
+ x.strokeStyle="#9fb4e0";x.lineWidth=2;x.beginPath();x.moveTo(X(1),Y(0));x.lineTo(X(1.6),Y(0));x.stroke();
+ x.setLineDash([4,4]);x.strokeStyle="#ffffff66";x.lineWidth=1;[[0.7925,"R\u209B"],[1,"surface"]].forEach(([v,t])=>{x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),B);x.stroke();x.fillStyle="#e3e8f7";x.textAlign="center";x.fillText(t,X(v),T+10)});x.setLineDash([]);
+ x.fillStyle="#9fb4e0";x.textAlign="left";x.fillText("empty outside",X(1.08),Y(0.08));
+}
+$("m").addEventListener("input",draw);
+document.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{$("m").value=b.dataset.m;draw()}));
+window.addEventListener("resize",draw);draw();
+</script>
+</body>
+</html>

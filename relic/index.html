@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dark matter relic explorer</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400&family=Inter:wght@400..600&display=swap" rel="stylesheet">
 <meta name="claude:search" content="An interactive explorer of the dark matter relics proposed in the book Cosmology and the Unified Field Theory of Mendel Sachs. Drag a mass slider to see a relic's size beside a proton or atom, its density profile, and where its mass sits against observational limits. Dark starfield styling with gold accents; a physics calculator and visualization.">
 <style>
-:root{--bg:#0b1026;--panel:#121a3a;--ink:#e3e8f7;--dim:#9fb4e0;--link:#8fd3ff;--gold:#f5c66b;--line:#ffffff21}
+:root{--bg:#0c1826;--panel:#101f31;--ink:#f4f1ea;--dim:#a9b8c9;--link:#54d1f8;--gold:#e8a33d;--line:#2b4258}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:980px;margin:0 auto;padding:24px 18px 40px}
 h1{font-size:1.6rem;margin:0 0 4px}
 .sub{color:var(--dim);margin:0 0 20px}
@@ -18,7 +19,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:28px}
 .massline{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
 .big{font-size:1.5rem;font-weight:700;color:var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
-.stat{background:#0b1026;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat{background:#0c1826;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .stat .k{color:var(--dim);font-size:.85rem}
 .stat .v{font-size:1.15rem;font-weight:600}
 .stat .n{color:var(--dim);font-size:.8rem}
@@ -26,12 +27,13 @@ input[type=range]{width:100%;accent-color:var(--gold);height:28px}
 @media (max-width:760px){.two{grid-template-columns:1fr}}
 canvas{width:100%;display:block;border-radius:8px}
 h2{font-size:1.05rem;margin:0 0 8px}
-.zone{margin-top:10px;padding:10px 12px;border-radius:8px;border-left:4px solid var(--gold);background:#0b1026}
+.zone{margin-top:10px;padding:10px 12px;border-radius:8px;border-left:4px solid var(--gold);background:#0c1826}
 .note{color:var(--dim);font-size:.88rem}
 a{color:var(--link)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-button{background:#0b1026;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+button{background:#0c1826;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
 button:hover{border-color:var(--gold);color:var(--gold)}
+h1,h2{font-family:"EB Garamond",Georgia,serif;font-weight:500}h1{font-size:2rem}
 </style>
 </head>
 <body>
@@ -89,9 +91,9 @@ function len(m){const u=[[1e3,"km"],[1,"m"],[1e-3,"mm"],[1e-6,"µm"],[1e-9,"nm"]
 function dur(s){const y=s/yr;if(y>1e9)return sci(y/1e9,2)+" billion years";if(y>1)return sci(y,2)+" years";if(s>3600)return (s/3600).toPrecision(2)+" hours";if(s>1)return s.toPrecision(2)+" s";return sci(s,2)+" s"}
 function setupCanvas(cv){const r=window.devicePixelRatio||1;const w=cv.clientWidth,h=+cv.getAttribute("height");cv.width=w*r;cv.height=h*r;cv.style.height=h+"px";const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);return [x,w,h]}
 function zoneOf(lg){
- if(lg<17)return["Allowed in this theory, ruled out for black holes","A black hole this light would be evaporating, and its radiation would have been seen. A relic has no horizon, so it doesn't evaporate. This range is the book's clearest observational handle.","#8fd3ff"];
- if(lg<=22)return["The asteroid window: where the dark matter sits","Observations still allow compact objects of this mass to make up all the dark matter. The book puts its relics here, which fixes how long the universe ran before the bang.","#f5c66b"];
- if(lg<23)return["Allowed, above the window","Not yet excluded, but outside the range the book uses to carry all the dark matter.","#9fb4e0"];
+ if(lg<17)return["Allowed in this theory, ruled out for black holes","A black hole this light would be evaporating, and its radiation would have been seen. A relic has no horizon, so it doesn't evaporate. This range is the book's clearest observational handle.","#54d1f8"];
+ if(lg<=22)return["The asteroid window: where the dark matter sits","Observations still allow compact objects of this mass to make up all the dark matter. The book puts its relics here, which fixes how long the universe ran before the bang.","#e8a33d"];
+ if(lg<23)return["Allowed, above the window","Not yet excluded, but outside the range the book uses to carry all the dark matter.","#a9b8c9"];
  return["Excluded by microlensing","Objects this heavy would brighten background stars as they pass in front. Surveys don't see enough of these events, so relics this heavy can't be most of the dark matter.","#ff8f8f"]}
 function draw(){
  const lg=+$("m").value,Mg=10**lg,M=Mg/1000;
@@ -115,15 +117,15 @@ function draw(){
 function drawLine(lg){
  const [x,w,h]=setupCanvas($("line"));const L=30,R=w-20,y=56,X=v=>L+(v-14)/(25-14)*(R-L);
  x.clearRect(0,0,w,h);
- const zones=[[14.05,17,"#8fd3ff33"],[17,22,"#f5c66b55"],[22,23,"#9fb4e033"],[23,25,"#ff8f8f40"]];
+ const zones=[[14.05,17,"#54d1f833"],[17,22,"#e8a33d55"],[22,23,"#a9b8c933"],[23,25,"#ff8f8f40"]];
  zones.forEach(([a,b,col])=>{x.fillStyle=col;x.fillRect(X(a),y-14,X(b)-X(a),28)});
  x.fillStyle="#ffffff55";x.fillRect(L,y-14,X(14.05)-L,28);
- x.font="12px system-ui";x.fillStyle="#e3e8f7";x.textAlign="center";
+ x.font="12px system-ui";x.fillStyle="#f4f1ea";x.textAlign="center";
  x.fillText("window",X(19.5),y-20);x.fillText("microlensing",X(24),y-20);x.fillText("no evaporation",X(15.5),y-20);
- for(let e=14;e<=25;e++){x.fillStyle="#9fb4e0";x.fillRect(X(e),y+14,1,6);if(e%2==0||w>600)x.fillText("10"+sup(e),X(e),y+34)}
+ for(let e=14;e<=25;e++){x.fillStyle="#a9b8c9";x.fillRect(X(e),y+14,1,6);if(e%2==0||w>600)x.fillText("10"+sup(e),X(e),y+34)}
  x.fillText("grams",R-10,y+52);
- x.save();x.translate(X(14.05),y);x.fillStyle="#e3e8f7";x.fillRect(-1,-20,2,40);x.restore();
- x.fillStyle="#f5c66b";x.beginPath();const p=X(lg);x.moveTo(p,y-16);x.lineTo(p-7,y-28);x.lineTo(p+7,y-28);x.fill();x.fillRect(p-1.5,y-16,3,32);
+ x.save();x.translate(X(14.05),y);x.fillStyle="#f4f1ea";x.fillRect(-1,-20,2,40);x.restore();
+ x.fillStyle="#e8a33d";x.beginPath();const p=X(lg);x.moveTo(p,y-16);x.lineTo(p-7,y-28);x.lineTo(p+7,y-28);x.fill();x.fillRect(p-1.5,y-16,3,32);
 }
 function drawSize(Rd,Rs){
  const [x,w,h]=setupCanvas($("size"));x.clearRect(0,0,w,h);
@@ -133,26 +135,26 @@ function drawSize(Rd,Rs){
  const cx=w*0.27,rx=w*0.73;
  const g=x.createRadialGradient(cx,cy,0,cx,cy,rp);for(let i=0;i<=10;i++){const a=prof[i];g.addColorStop(i/10,`rgba(${Math.round(160+95*a)},${Math.round(150+80*a)},255,${0.35+0.65*a})`)}
  x.fillStyle=g;x.beginPath();x.arc(cx,cy,rp,0,7);x.fill();
- x.setLineDash([4,4]);x.strokeStyle="#f5c66b";x.beginPath();x.arc(cx,cy,Math.max(Rs*scale,1),0,7);x.stroke();x.setLineDash([]);
- x.strokeStyle="#9fb4e0";x.lineWidth=1.5;x.beginPath();x.arc(rx,cy,rr,0,7);x.stroke();
- x.fillStyle="#e3e8f7";x.font="12px system-ui";x.textAlign="center";
+ x.setLineDash([4,4]);x.strokeStyle="#e8a33d";x.beginPath();x.arc(cx,cy,Math.max(Rs*scale,1),0,7);x.stroke();x.setLineDash([]);
+ x.strokeStyle="#a9b8c9";x.lineWidth=1.5;x.beginPath();x.arc(rx,cy,rr,0,7);x.stroke();
+ x.fillStyle="#f4f1ea";x.font="12px system-ui";x.textAlign="center";
  x.fillText("relic",cx,cy+Math.max(rp,10)+16);x.fillText(ref[1],rx,cy+Math.max(rr,10)+16);
- x.fillStyle="#f5c66b";x.fillText("dashed ring: where a black hole's horizon would be",w/2,h-8);
+ x.fillStyle="#e8a33d";x.fillText("dashed ring: where a black hole's horizon would be",w/2,h-8);
  $("sizenote").textContent=`The relic is ${len(D)} across, drawn to scale beside ${ref[1]} (${len(ref[0])} across). All that mass fits in something ${D<1.7e-15?"smaller than a proton":D<1.06e-10?"smaller than an atom":"this small"}.`;
 }
 function drawProf(){
  const [x,w,h]=setupCanvas($("prof"));x.clearRect(0,0,w,h);
  const L=44,B=h-36,T=14,R=w-12,X=v=>L+v/1.6*(R-L),Y=v=>B-v*(B-T);
  x.strokeStyle="#ffffff33";x.beginPath();x.moveTo(L,T);x.lineTo(L,B);x.lineTo(R,B);x.stroke();
- x.fillStyle="#9fb4e0";x.font="12px system-ui";x.textAlign="center";
+ x.fillStyle="#a9b8c9";x.font="12px system-ui";x.textAlign="center";
  [0,.5,1,1.5].forEach(v=>x.fillText(v,X(v),B+16));x.fillText("distance from center ÷ relic radius",(L+R)/2,B+31);
  x.textAlign="right";[0,.5,1].forEach(v=>x.fillText(v,L-6,Y(v)+4));
  x.save();x.translate(12,(T+B)/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("density ÷ central",0,0);x.restore();
- x.fillStyle="#f5c66b33";x.beginPath();x.moveTo(X(0),Y(0));prof.forEach((p,i)=>x.lineTo(X(i/10),Y(p)));x.lineTo(X(1),Y(0));x.fill();
- x.strokeStyle="#f5c66b";x.lineWidth=2.5;x.beginPath();prof.forEach((p,i)=>i?x.lineTo(X(i/10),Y(p)):x.moveTo(X(0),Y(p)));x.stroke();
- x.strokeStyle="#9fb4e0";x.lineWidth=2;x.beginPath();x.moveTo(X(1),Y(0));x.lineTo(X(1.6),Y(0));x.stroke();
- x.setLineDash([4,4]);x.strokeStyle="#ffffff66";x.lineWidth=1;[[0.7925,"R\u209B"],[1,"surface"]].forEach(([v,t])=>{x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),B);x.stroke();x.fillStyle="#e3e8f7";x.textAlign="center";x.fillText(t,X(v),T+10)});x.setLineDash([]);
- x.fillStyle="#9fb4e0";x.textAlign="left";x.fillText("empty outside",X(1.08),Y(0.08));
+ x.fillStyle="#e8a33d33";x.beginPath();x.moveTo(X(0),Y(0));prof.forEach((p,i)=>x.lineTo(X(i/10),Y(p)));x.lineTo(X(1),Y(0));x.fill();
+ x.strokeStyle="#e8a33d";x.lineWidth=2.5;x.beginPath();prof.forEach((p,i)=>i?x.lineTo(X(i/10),Y(p)):x.moveTo(X(0),Y(p)));x.stroke();
+ x.strokeStyle="#a9b8c9";x.lineWidth=2;x.beginPath();x.moveTo(X(1),Y(0));x.lineTo(X(1.6),Y(0));x.stroke();
+ x.setLineDash([4,4]);x.strokeStyle="#ffffff66";x.lineWidth=1;[[0.7925,"R\u209B"],[1,"surface"]].forEach(([v,t])=>{x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),B);x.stroke();x.fillStyle="#f4f1ea";x.textAlign="center";x.fillText(t,X(v),T+10)});x.setLineDash([]);
+ x.fillStyle="#a9b8c9";x.textAlign="left";x.fillText("empty outside",X(1.08),Y(0.08));
 }
 $("m").addEventListener("input",draw);
 document.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{$("m").value=b.dataset.m;draw()}));
